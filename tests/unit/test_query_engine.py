@@ -79,3 +79,18 @@ class QueryEngineTests(unittest.TestCase):
         with self.assertRaises(QueryError) as error:
             asyncio.run(run("SELECT city FROM station", "query", unavailable, 3, {}))
         self.assertEqual(error.exception.status, 503)
+
+    def test_station_city_negation(self):
+        cases = {
+            "NOT (city = 'San Jose')": [1, 3],
+            "'San Francisco' <> city": [2, 3],
+            "city != 'Mountain View'": [1, 2, 3],
+            "NOT (city != 'Mountain View')": [3],
+            "NOT (city = NULL)": [],
+            "NOT (city = 'San Jose' OR dock_count = 10)": [1, 2, 3],
+            "city != 'San Francisco' AND city != 'San Jose'": [3],
+        }
+        for condition, expected in cases.items():
+            with self.subTest(condition=condition):
+                _, result = plan(f"SELECT city FROM station WHERE {condition}", 3, {})
+                self.assertEqual(result["sites_accessed"], expected)
