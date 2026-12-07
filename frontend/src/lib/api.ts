@@ -3,8 +3,10 @@ import type {
   AppError,
   DbHealthResponse,
   FragmentsResponse,
+  ForeignKey,
   HealthResponse,
   QueryResponse,
+  SchemaColumn,
   SchemaResponse,
   SiteId,
   SitesResponse,
@@ -174,11 +176,79 @@ export function createApiClient(options: CreateApiClientOptions): ApiClient {
     getHealth: () => get<HealthResponse>("/health"),
     getDbHealth: () => get<DbHealthResponse>("/db/health"),
     getSites: () => get<SitesResponse>("/sites"),
-    getSchema: () => get<SchemaResponse>("/schema"),
+    getSchema: async () => normalizeSchemaResponse(await get<unknown>("/schema")),
     getFragments: () => get<FragmentsResponse>("/fragments"),
     explain: (sql) => post<QueryResponse>("/explain", { sql }),
     query: (sql) => post<QueryResponse>("/query", { sql }),
     benchmark: (sql) => post<QueryResponse>("/benchmark", { sql }),
+  };
+}
+
+/** Row shape used by the backend `/schema` foreign keys. */
+interface RawForeignKey {
+  column?: unknown;
+  table?: unknown;
+  references_column?: unknown;
+  columns?: unknown;
+  references_table?: unknown;
+  references_columns?: unknown;
+}
+
+function toStringList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter((item) => item !== "");
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    return [value.trim()];
+  }
+  return [];
+}
+
+function normalizeForeignKey(raw: unknown): ForeignKey | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const source = raw as RawForeignKey;
+  // `docs/api-contract.md` leaves the item shape open: the backend emits
+  // singular keys ({column, table, references_column}) while the mock engine
+  // used plural ones. Accept both so one shape never blanks the dashboard.
+  const columns = toStringList(source.columns ?? source.column);
+  const referencesTable =
+    typeof source.references_table === "string"
+      ? source.references_table.trim()
+      : typeof source.table === "string"
+        ? source.table.trim()
+        : "";
+  const referencesColumns = toStringList(
+    source.references_columns ?? source.references_column,
+  );
+  if (!referencesTable || columns.length === 0) return null;
+  return { columns, references_table: referencesTable, references_columns: referencesColumns };
+}
+
+/** Coerce `/schema` payloads from either backend variant into `SchemaResponse`. */
+export function normalizeSchemaResponse(value: unknown): SchemaResponse {
+  const tables = Array.isArray((value as { tables?: unknown })?.tables)
+    ? ((value as { tables: unknown[] }).tables as unknown[])
+    : [];
+  return {
+    tables: tables
+      .filter((table): table is Record<string, unknown> => typeof table === "object" && table !== null)
+      .map((table) => ({
+        name: typeof table.name === "string" ? table.name : "",
+        columns: Array.isArray(table.columns)
+          ? (table.columns as SchemaColumn[]).filter(
+              (column) => typeof column === "object" && column !== null,
+            )
+          : [],
+        primary_key: toStringList(table.primary_key),
+        foreign_keys: Array.isArray(table.foreign_keys)
+          ? table.foreign_keys
+              .map(normalizeForeignKey)
+              .filter((foreignKey): foreignKey is ForeignKey => foreignKey !== null)
+          : [],
+      })),
   };
 }
 

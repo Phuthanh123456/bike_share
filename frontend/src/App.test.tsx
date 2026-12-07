@@ -5,8 +5,14 @@ import App from "./App";
 import { createMockApiClient } from "@/lib/mock-api";
 
 function renderApp(options?: { latencyMs?: number }) {
+  // Pin the initial state so a developer's local `.env.local` cannot change
+  // what these tests assert.
   return render(
-    <App api={createMockApiClient({ latencyMs: options?.latencyMs ?? 0 })} />,
+    <App
+      api={createMockApiClient({ latencyMs: options?.latencyMs ?? 0 })}
+      initialSiteId={1}
+      initialSql="SELECT * FROM STATION"
+    />,
   );
 }
 
@@ -60,7 +66,7 @@ describe("App", () => {
 
   it("shows a loading state while a query is in flight", async () => {
     const user = userEvent.setup();
-    renderApp({ latencyMs: 60 });
+    renderApp({ latencyMs: 400 });
 
     await user.click(screen.getByRole("button", { name: "Run query" }));
 
@@ -108,7 +114,7 @@ describe("App", () => {
     expect(screen.getByText("STATION_2")).toBeInTheDocument();
   });
 
-  it("surfaces the structured error code for invalid SQL", async () => {
+  it("surfaces the structured error code for unsupported statements", async () => {
     const user = userEvent.setup();
     renderApp();
 
@@ -117,7 +123,7 @@ describe("App", () => {
     await user.type(editor, "DELETE FROM STATION");
     await user.click(screen.getByRole("button", { name: "Run query" }));
 
-    expect(await screen.findByText("INVALID_SQL")).toBeInTheDocument();
+    expect(await screen.findByText("UNSUPPORTED_SQL")).toBeInTheDocument();
     expect(screen.getByTestId("error-alert")).toBeInTheDocument();
   });
 });

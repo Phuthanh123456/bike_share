@@ -67,10 +67,10 @@ function parseSql(sql: string): ParsedQuery {
     throw invalidSql("Only a single statement is supported.");
   }
   if (!/^select\b/i.test(withoutTrailing)) {
-    throw invalidSql("Only SELECT statements are supported by the MVP.");
+    throw unsupportedSql("Only SELECT statements are supported by the MVP.");
   }
   if (DML_PATTERN.test(withoutTrailing)) {
-    throw invalidSql("DDL and DML are not supported by the MVP.");
+    throw unsupportedSql("DDL and DML are not supported by the MVP.");
   }
   if (/\bjoin\b/i.test(withoutTrailing)) {
     throw unsupportedSql(

@@ -77,8 +77,8 @@
       "sql": "DELETE FROM STATION",
       "expect": {
         "status": "error",
-        "code": "INVALID_SQL",
-        "httpStatus": 400
+        "code": "UNSUPPORTED_SQL",
+        "httpStatus": 422
       }
     },
     {

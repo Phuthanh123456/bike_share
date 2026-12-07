@@ -132,10 +132,10 @@ describe("createMockApiClient", () => {
     );
   });
 
-  it("rejects DML with INVALID_SQL", async () => {
+  it("rejects DML with UNSUPPORTED_SQL", async () => {
     await expect(client.query("DELETE FROM STATION")).rejects.toMatchObject({
-      code: "INVALID_SQL",
-      status: 400,
+      code: "UNSUPPORTED_SQL",
+      status: 422,
     });
   });
 

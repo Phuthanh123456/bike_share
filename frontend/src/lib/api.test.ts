@@ -5,6 +5,7 @@ import {
   createApiClient,
   isApiErrorEnvelope,
   joinUrl,
+  normalizeSchemaResponse,
   resolveSiteBaseUrl,
   toAppError,
 } from "./api";
@@ -67,6 +68,95 @@ describe("isApiErrorEnvelope", () => {
     expect(isApiErrorEnvelope(null)).toBe(false);
     expect(isApiErrorEnvelope({ message: "x" })).toBe(false);
     expect(isApiErrorEnvelope({ error: { code: 1 } })).toBe(false);
+  });
+});
+
+describe("normalizeSchemaResponse", () => {
+  it("maps the backend's singular foreign key shape", () => {
+    const normalized = normalizeSchemaResponse({
+      tables: [
+        {
+          name: "TRIP",
+          columns: [{ name: "trip_id", type: "NUMBER" }],
+          primary_key: ["trip_id"],
+          foreign_keys: [
+            {
+              column: "start_station_id",
+              table: "STATION",
+              references_column: "station_id",
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(normalized.tables[0].foreign_keys).toEqual([
+      {
+        columns: ["start_station_id"],
+        references_table: "STATION",
+        references_columns: ["station_id"],
+      },
+    ]);
+  });
+
+  it("keeps the plural mock shape intact", () => {
+    const normalized = normalizeSchemaResponse({
+      tables: [
+        {
+          name: "STATUS",
+          columns: [{ name: "station_id", type: "NUMBER" }],
+          primary_key: ["station_id", "recorded_at"],
+          foreign_keys: [
+            {
+              columns: ["station_id"],
+              references_table: "STATION",
+              references_columns: ["station_id"],
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(normalized.tables[0].foreign_keys[0]).toEqual({
+      columns: ["station_id"],
+      references_table: "STATION",
+      references_columns: ["station_id"],
+    });
+  });
+
+  it("tolerates missing key lists instead of crashing the panel", () => {
+    const normalized = normalizeSchemaResponse({
+      tables: [{ name: "STATION", columns: [] }],
+    });
+
+    expect(normalized.tables[0]).toEqual({
+      name: "STATION",
+      columns: [],
+      primary_key: [],
+      foreign_keys: [],
+    });
+  });
+
+  it("is applied by the API client when reading /schema", async () => {
+    const fetchImpl = makeFetch({
+      tables: [
+        {
+          name: "STATION_CATALOG",
+          columns: [{ name: "station_id", type: "NUMBER" }],
+          primary_key: ["station_id"],
+          foreign_keys: [],
+        },
+      ],
+    });
+    const client = createApiClient({
+      baseUrl: "http://host:8000",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    const schema = await client.getSchema();
+
+    expect(schema.tables[0].primary_key).toEqual(["station_id"]);
+    expect(schema.tables[0].foreign_keys).toEqual([]);
   });
 });
 
