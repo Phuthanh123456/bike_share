@@ -30,6 +30,13 @@ def test_health_reports_local_site():
     assert response.json() == {"status": "ok", "site_id": 3}
 
 
+def test_cors_allows_browser_dashboard_origin():
+    client, _ = make_client()
+    response = client.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+
+
 def test_db_health_reports_unavailable_without_leaking_details():
     client, _ = make_client()
     response = client.get("/db/health")

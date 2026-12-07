@@ -53,6 +53,16 @@ def _env_url(environ: Mapping[str, str], name: str) -> str | None:
     return value.rstrip("/")
 
 
+def _env_list(
+    environ: Mapping[str, str], name: str, default: list[str]
+) -> list[str]:
+    raw = _env(environ, name)
+    if not raw:
+        return list(default)
+    items = [item.strip().rstrip("/") for item in raw.split(",")]
+    return [item for item in items if item] or list(default)
+
+
 def table_names(site_id: int) -> dict[str, str]:
     """Physical table names for one Site."""
 
@@ -82,6 +92,10 @@ class Settings:
     oracle_pool_max: int = 4
     peer_timeout_seconds: float = 5.0
     peer_health_timeout_seconds: float = 2.0
+    # Browser origins allowed to call this API (the dashboard dev server is
+    # cross-origin). ``["*"]`` keeps the VPN demo simple; set
+    # CORS_ALLOW_ORIGINS to a comma-separated list to restrict it.
+    cors_allow_origins: list[str] = field(default_factory=lambda: ["*"])
 
     def __post_init__(self) -> None:
         if self.site_id not in VALID_SITE_IDS:
@@ -123,6 +137,7 @@ class Settings:
             oracle_pool_max=_env_int(environ, "ORACLE_POOL_MAX", 4),
             peer_timeout_seconds=_env_float(environ, "PEER_TIMEOUT_SECONDS", 5.0),
             peer_health_timeout_seconds=_env_float(environ, "PEER_HEALTH_TIMEOUT_SECONDS", 2.0),
+            cors_allow_origins=_env_list(environ, "CORS_ALLOW_ORIGINS", ["*"]),
         )
 
     @property

@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -45,6 +46,13 @@ def create_app(
     )
     app.state.settings = settings
     app.state.oracle_pool = oracle_pool
+    # The dashboard runs on its own Vite origin and calls this API directly.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_allow_origins or ["*"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
     if query_runner is None:
         query_runner = lambda sql, params: execute_validated_query(  # noqa: E731
             sql, params, pool=oracle_pool
