@@ -18,3 +18,5 @@ Bản sửa planner `fe5b206` được chạy trên Site 3. Khi lọc `STATION.c
 | Status chiếu ID và số xe/bến | 30.000 | Status tại ba Site |
 
 Đối chiếu theo đa tập giá trị của các cột được chọn, giữ nguyên số lần xuất hiện của mỗi dòng. Các ca trên được chạy qua API thật. Log gốc trên máy Phú nằm trong `data/phase5-integration.log`, `data/phase5-benchmark.log` và `data/phase5-oracle.log`.
+
+Khi đối chiếu toàn bộ cột với CSV gốc, trạm 38 có sai lệch dưới một phần triệu độ do Oracle lưu tọa độ theo kiểu `NUMBER(10,6)`. Giữ nguyên dữ liệu đã nạp. Truy vấn toàn cục và cục bộ dùng cùng giá trị lưu trong Oracle, và benchmark xác nhận baseline với optimized trả cùng đa tập kết quả.

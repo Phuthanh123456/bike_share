@@ -56,7 +56,11 @@ def test_missing_peer_url_is_site_unavailable():
 
 
 def test_connection_error_becomes_site_unavailable():
+    attempts = 0
+
     def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
         raise httpx.ConnectError("boom", request=request)
 
     async def run():
@@ -65,6 +69,42 @@ def test_connection_error_becomes_site_unavailable():
 
     with pytest.raises(SiteUnavailableError):
         asyncio.run(run())
+    assert attempts == 2
+
+
+def test_retry_recovers_from_connection_timeout():
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise httpx.ConnectTimeout("temporary failure", request=request)
+        return httpx.Response(200, json={"columns": ["VALUE"], "rows": [{"VALUE": 1}]})
+
+    async def run():
+        async with PeerClient(make_settings(), transport=httpx.MockTransport(handler)) as client:
+            return await client.query(2, "SELECT 1 AS value FROM DUAL")
+
+    assert asyncio.run(run()).result.rows == [{"VALUE": 1}]
+    assert attempts == 2
+
+
+def test_read_timeout_does_not_resend_sql():
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        raise httpx.ReadTimeout("no response", request=request)
+
+    async def run():
+        async with PeerClient(make_settings(), transport=httpx.MockTransport(handler)) as client:
+            await client.query(2, "SELECT 1 FROM DUAL")
+
+    with pytest.raises(SiteUnavailableError, match="timed out"):
+        asyncio.run(run())
+    assert attempts == 1
 
 
 def test_peer_error_status_becomes_site_unavailable():

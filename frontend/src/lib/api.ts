@@ -105,9 +105,10 @@ async function safeJson(response: Response): Promise<unknown> {
 }
 
 export function createApiClient(options: CreateApiClientOptions): ApiClient {
-  const { baseUrl, fetchImpl = globalThis.fetch, timeoutMs = 15_000 } = options;
+  const { baseUrl, fetchImpl = globalThis.fetch } = options;
 
   async function request<T>(path: string, init: RequestInit): Promise<T> {
+    const timeoutMs = options.timeoutMs ?? (init.method === "POST" ? 75_000 : 15_000);
     const url = joinUrl(baseUrl, path);
     const controller = new AbortController();
     const timer =

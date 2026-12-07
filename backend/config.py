@@ -88,9 +88,9 @@ class Settings:
     app_host: str = "0.0.0.0"
     app_port: int = 8000
     site_urls: dict[int, str | None] = field(default_factory=dict)
-    oracle_pool_min: int = 1
-    oracle_pool_max: int = 4
-    peer_timeout_seconds: float = 5.0
+    oracle_pool_min: int = 2
+    oracle_pool_max: int = 10
+    peer_timeout_seconds: float = 12.0
     peer_health_timeout_seconds: float = 2.0
     # Browser origins allowed to call this API (the dashboard dev server is
     # cross-origin). ``["*"]`` keeps the VPN demo simple; set
@@ -133,9 +133,9 @@ class Settings:
             app_host=_env(environ, "APP_HOST", "0.0.0.0"),
             app_port=_env_int(environ, "APP_PORT", 8000),
             site_urls=urls,
-            oracle_pool_min=_env_int(environ, "ORACLE_POOL_MIN", 1),
-            oracle_pool_max=_env_int(environ, "ORACLE_POOL_MAX", 4),
-            peer_timeout_seconds=_env_float(environ, "PEER_TIMEOUT_SECONDS", 5.0),
+            oracle_pool_min=_env_int(environ, "ORACLE_POOL_MIN", 2),
+            oracle_pool_max=_env_int(environ, "ORACLE_POOL_MAX", 10),
+            peer_timeout_seconds=_env_float(environ, "PEER_TIMEOUT_SECONDS", 12.0),
             peer_health_timeout_seconds=_env_float(environ, "PEER_HEALTH_TIMEOUT_SECONDS", 2.0),
             cors_allow_origins=_env_list(environ, "CORS_ALLOW_ORIGINS", ["*"]),
         )

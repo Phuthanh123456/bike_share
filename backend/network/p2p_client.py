@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -11,6 +13,9 @@ import httpx
 from backend.config import Settings, VALID_SITE_IDS, get_settings
 from backend.errors import SiteUnavailableError
 from backend.result import QueryResult
+
+logger = logging.getLogger(__name__)
+CONNECT_RETRY_DELAY_SECONDS = 0.25
 
 
 @dataclass
@@ -39,7 +44,7 @@ class PeerClient:
         self.timeout = timeout if timeout is not None else self.settings.peer_timeout_seconds
         self._client = httpx.AsyncClient(
             transport=transport,
-            timeout=httpx.Timeout(self.timeout),
+            timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 3.0)),
             headers={"Content-Type": "application/json"},
         )
 
@@ -78,13 +83,22 @@ class PeerClient:
         body = self._encode_payload(sql, params)
         url = f"{base_url}/local-query"
         try:
-            response = await self._client.post(url, content=body)
+            try:
+                response = await self._client.post(url, content=body)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                # A connection failure occurs before the SQL request is sent.
+                # Retrying here adds no HTTP request or JSON bytes to the metrics.
+                logger.warning("Retrying connection to peer Site %s (%s)", site_id, type(exc).__name__)
+                await asyncio.sleep(CONNECT_RETRY_DELAY_SECONDS)
+                response = await self._client.post(url, content=body)
         except httpx.TimeoutException as exc:
+            logger.warning("Peer Site %s timed out (%s)", site_id, type(exc).__name__)
             raise SiteUnavailableError(
                 f"Peer Site {site_id} timed out",
                 details={"site_id": site_id},
             ) from exc
         except httpx.HTTPError as exc:
+            logger.warning("Peer Site %s transport failed (%s)", site_id, type(exc).__name__)
             raise SiteUnavailableError(
                 f"Peer Site {site_id} is unreachable",
                 details={"site_id": site_id},
