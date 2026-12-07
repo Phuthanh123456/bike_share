@@ -1,7 +1,6 @@
 """Parse the public SQL subset into a small, validated query model."""
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-import re
 
 import sqlglot
 from sqlglot import exp
