@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "description": "Integration SQL cases for the BikeShare MVP contract. Run against the mock client while the backend is being built, then re-run against the real /query endpoint in Phase 4.",
+  "cases": [
+    {
+      "id": "station-all",
+      "sql": "SELECT * FROM STATION",
+      "expect": {
+        "status": "ok",
+        "minRows": 1,
+        "sites": [1, 2, 3]
+      }
+    },
+    {
+      "id": "station-projection",
+      "sql": "SELECT station_id, city FROM STATION",
+      "expect": {
+        "status": "ok",
+        "columns": ["STATION_ID", "CITY"],
+        "minRows": 1
+      }
+    },
+    {
+      "id": "station-san-jose",
+      "sql": "SELECT city FROM STATION WHERE city = 'San Jose'",
+      "expect": {
+        "status": "ok",
+        "columns": ["CITY"],
+        "sites": [2],
+        "rowsMatch": { "CITY": "San Jose" }
+      }
+    },
+    {
+      "id": "station-not-san-jose",
+      "sql": "SELECT city FROM STATION WHERE NOT city = 'San Jose'",
+      "expect": {
+        "status": "ok",
+        "sites": [1, 3],
+        "rowsNotMatch": { "CITY": "San Jose" }
+      }
+    },
+    {
+      "id": "station-neq-san-francisco",
+      "sql": "SELECT city FROM STATION WHERE city <> 'San Francisco'",
+      "expect": {
+        "status": "ok",
+        "sites": [2, 3],
+        "rowsNotMatch": { "CITY": "San Francisco" }
+      }
+    },
+    {
+      "id": "trip-all",
+      "sql": "SELECT * FROM TRIP",
+      "expect": {
+        "status": "ok",
+        "minRows": 1
+      }
+    },
+    {
+      "id": "status-all",
+      "sql": "SELECT * FROM STATUS",
+      "expect": {
+        "status": "ok",
+        "minRows": 1
+      }
+    },
+    {
+      "id": "catalog-all",
+      "sql": "SELECT * FROM STATION_CATALOG",
+      "expect": {
+        "status": "ok",
+        "minRows": 1
+      }
+    },
+    {
+      "id": "reject-delete",
+      "sql": "DELETE FROM STATION",
+      "expect": {
+        "status": "error",
+        "code": "INVALID_SQL",
+        "httpStatus": 400
+      }
+    },
+    {
+      "id": "reject-multiple-statements",
+      "sql": "SELECT * FROM STATION; SELECT * FROM TRIP",
+      "expect": {
+        "status": "error",
+        "code": "INVALID_SQL"
+      }
+    },
+    {
+      "id": "reject-unknown-table",
+      "sql": "SELECT * FROM RIDER",
+      "expect": {
+        "status": "error",
+        "code": "UNKNOWN_TABLE",
+        "httpStatus": 422
+      }
+    },
+    {
+      "id": "reject-unknown-column",
+      "sql": "SELECT rider_name FROM STATION",
+      "expect": {
+        "status": "error",
+        "code": "UNKNOWN_COLUMN",
+        "httpStatus": 422
+      }
+    },
+    {
+      "id": "reject-client-join",
+      "sql": "SELECT * FROM STATION JOIN TRIP ON STATION.station_id = TRIP.start_station_id",
+      "expect": {
+        "status": "error",
+        "code": "UNSUPPORTED_SQL",
+        "httpStatus": 422
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "description": "Benchmark query set owned by Sang (tests/benchmark). Every measurement shown in the report must come from a real run; mock values are for UI development only.",
+  "queries": [
+    {
+      "id": "q1-all-stations",
+      "label": "All stations",
+      "sql": "SELECT * FROM STATION",
+      "note": "Baseline reads all three fragments."
+    },
+    {
+      "id": "q2-san-jose",
+      "label": "San Jose stations",
+      "sql": "SELECT city FROM STATION WHERE city = 'San Jose'",
+      "note": "Optimized plan should prune Sites 1 and 3."
+    },
+    {
+      "id": "q3-not-san-francisco",
+      "label": "Stations outside San Francisco",
+      "sql": "SELECT city FROM STATION WHERE NOT city = 'San Francisco'",
+      "note": "Checks that NOT keeps Sites 2 and 3 and preserves NULL semantics."
+    }
+  ]
+}
