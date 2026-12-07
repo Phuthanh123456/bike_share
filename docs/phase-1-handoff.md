@@ -18,6 +18,6 @@ Python, Git, Node.js và npm có sẵn. Dịch vụ Oracle và listener đang ch
 - Tài và Sang clone repo trên máy của họ, kiểm tra Python/Git/Oracle/VPN; Sang xác nhận Node.js.
 - Tài và Sang gửi kết quả kiểm tra Site 1 và Site 2, gồm IP/port VPN qua kênh riêng.
 - Cả ba xác nhận hợp đồng API/schema, nhất là phạm vi MVP chỉ có một bảng logic trong `FROM`.
-- Owner thêm Tài và Sang làm collaborator để họ có quyền đẩy nhánh.
+- Đã gửi lời mời collaborator cho Tài (`@Tantai152`) và Sang (`@LingSeanCoder`); cả hai đang chờ xác nhận lời mời trên GitHub.
 
 Repo không chứa mật khẩu, file `.env` thật, địa chỉ VPN hoặc dữ liệu CSV.
