@@ -68,10 +68,10 @@ def fragments():
     return {"fragments": result}
 
 
-def settings():
+def settings(site_id=None):
     from dotenv import load_dotenv
     load_dotenv()
-    site = int(os.getenv("SITE_ID", "3"))
+    site = site_id if site_id is not None else int(os.getenv("SITE_ID", "3"))
     if site not in CITIES:
         raise ValueError("SITE_ID must be 1, 2 or 3")
     catalog = {}

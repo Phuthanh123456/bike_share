@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from backend.metadata import fragments, schema
+from backend.errors import AppError
 from backend.query_engine.parser import QueryError
 from backend.query_engine.service import run
 
@@ -36,6 +37,8 @@ async def handle(body, request, operation):
         return JSONResponse(status_code=exc.status, content={
             "error": {"code": exc.code, "message": str(exc)},
         })
+    except AppError as exc:
+        return JSONResponse(status_code=exc.status_code, content=exc.to_dict())
     except Exception:
         logger.exception("Query execution failed")
         return JSONResponse(status_code=500, content={
