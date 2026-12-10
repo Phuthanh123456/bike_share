@@ -27,19 +27,26 @@ import { createApiClient, resolveSiteBaseUrl, toAppError, type ApiClient } from 
 import { createMockApiClient, isMockApiClient } from "@/lib/mock-api";
 import type { AppError, QueryAction, QueryResponse, SiteId } from "@/lib/types";
 
-const DEFAULT_SQL = "SELECT * FROM STATION";
+const DEFAULT_SQL = "SELECT station_id, city FROM STATION";
 
 const SAMPLE_QUERIES: SqlEditorSample[] = [
-  { label: "All stations", sql: "SELECT * FROM STATION" },
+  { label: "All stations", sql: DEFAULT_SQL },
   {
     label: "San Jose stations",
-    sql: "SELECT city FROM STATION WHERE city = 'San Jose'",
+    sql: "SELECT station_id, city FROM STATION WHERE city = 'San Jose'",
   },
   {
     label: "Not San Francisco",
-    sql: "SELECT city FROM STATION WHERE NOT city = 'San Francisco'",
+    sql: "SELECT station_id, city FROM STATION WHERE city <> 'San Francisco'",
   },
-  { label: "Trips", sql: "SELECT * FROM TRIP" },
+  {
+    label: "Trip A+B (station 22)",
+    sql: "SELECT trip_id, start_station_id, bike_id FROM TRIP WHERE start_station_id = 22",
+  },
+  {
+    label: "Station catalog",
+    sql: "SELECT station_id, city FROM STATION_CATALOG",
+  },
 ];
 
 function initialSiteFromEnv(): SiteId {
